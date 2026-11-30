@@ -15,6 +15,8 @@ Design is complete (see [DESIGN.md](DESIGN.md)).
 - [x] Experiments
 - [x] Pygame replay viewer
 - [x] Report
+- [x] Full Game Dashboard (User can choose between Q-learning, SARSA, greedy or random agent)
+- [x] Tab in GUI to view comparison graphs and stats
 
 ## The problem
 
@@ -27,7 +29,7 @@ The world is a fixed 10x10 map with walls, rubble, a safe zone, an ambulance, 4 
 - Tabular Q-learning (off-policy) compared with SARSA (on-policy).
 - Two non-learning baselines: random agent and greedy shortest-path agent.
 - Experiments on hyperparameters, reward shaping, and fire spread rate.
-- Pygame replay viewer for watching a trained agent.
+- Interactive Pygame dashboard to switch between Random, Greedy, Q-learning, and SARSA agents and view E1–E4 plots and stats.
 
 ## Project structure
 
@@ -81,8 +83,9 @@ python -m src.train --algo qlearning --seed 0 --episodes 2000     # train Q-lear
 python -m src.experiments --exp E1 --smoke                        # smoke-run experiment E1 (or E2, E3, E4, all)
 python -m src.experiments --exp E1                                # run full experiment E1 (E1-E4, or all)
 python -m src.plots                                               # generate figures from results/*.csv
-python -m src.viewer --agent greedy                               # watch greedy baseline (or --agent random)
-python -m src.viewer --qtable results/raw/e1_qlearning_seed0.pkl  # replay a saved Q-table in pygame
+python -m src.viewer                                              # launch full interactive dashboard (agents, E1-E4 plots & stats)
+python -m src.viewer --agent greedy                               # start dashboard on a specific agent (random|greedy|qlearning|sarsa)
+python -m src.viewer --qtable results/raw/e1_qlearning_seed0.pkl  # start dashboard with a specific saved Q-table
 python -m pytest                                                  # run unit tests
 ```
 
@@ -98,4 +101,4 @@ To be added after the experiments are complete.
 
 - Course: Reinforcement Learning, BS(AI) 5(A), Fall 2026
 - University: Bahria University, Islamabad
-- Author: Hamad
+- Author: Hamad Khan

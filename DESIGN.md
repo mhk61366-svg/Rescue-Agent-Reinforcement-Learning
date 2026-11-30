@@ -2,7 +2,7 @@
 
 **Course:** Reinforcement Learning, BS(AI) 5(A), Fall 2026, Bahria University Islamabad
 **Author:** Hamad
-**Status:** v1.0, design frozen. Any change after this point goes in the change log (section 16).
+**Status:** v1.1 (Bonus Stage: interactive pygame dashboard added in section 11; core spec frozen). Any change after this point goes in the change log (section 16).
 
 ---
 
@@ -273,7 +273,7 @@ Starting values, all to be tuned in experiments:
 | epsilon decay | multiplicative per episode, 0.9998 |
 | Q-table initial value | 0.0 |
 
-**Hypothesis H1 (to be tested, not assumed):** fire plays the role of the cliff in the classic cliff-walking problem. SARSA, which accounts for its own exploratory mistakes, should die to fire less often during training and keep more distance from fire, while Q-learning may learn riskier, shorter routes. The results may disagree. Report whichever way they come out.
+**Hypothesis H1 (Tested):** fire plays the role of the cliff in the classic cliff-walking problem. SARSA, which accounts for its own exploratory mistakes, should die to fire less often during training and keep more distance from fire, while Q-learning may learn riskier, shorter routes. The results may disagree. Report whichever way they come out.
 
 ---
 
@@ -292,13 +292,17 @@ Each experiment produces a CSV in `results/` and a figure from `plots.py`. Also 
 
 ## 11. Visualization (pygame)
 
-A replay viewer, not the training loop (training inside pygame is far too slow).
+An interactive pygame dashboard (not the training loop; training inside pygame is far too slow).
 
-- Loads a saved Q-table, runs the greedy policy in the environment, and draws each step.
-- Plain 2D drawing: colored squares for cell types, a circle for the agent, markers for victims (injured vs non-injured), fire cells, oxygen bar, carrying indicator.
-- HUD: step count, oxygen, carried victim, cumulative reward, episode outcome.
-- Controls: space pause/resume, R new episode, up/down arrows to change speed.
-- No assets or images required.
+- **Top navigation tabs:**
+  1. **Live Simulation** (`1`): interactive agent replay on the 10x10 grid.
+  2. **Comparison Plots** (`2`): viewer for all E1–E4 matplotlib figures (`results/figures/*.png`) with figure selector buttons and aspect-ratio-preserving scaling.
+  3. **Experiment Stats** (`3`): E1–E4 summary tables and H1 fire-zone visit stats aggregated (mean ± std across seeds) directly from `results/e*_summary.csv` and `results/e1_visit_counts.csv`.
+- **In-GUI agent & model selection:** switch live between `Random`, `Greedy`, `Q-learning`, and `SARSA`. For learners, auto-discovers saved `.pkl` checkpoints in `results/raw/` (plus any `--qtable` CLI path) and cycles models with prev/next buttons, running policies greedily (`explore=False`).
+- **Grid & HUD drawing:** plain 2D drawing (colored squares for terrain, circle for agent with carrying badge, diamonds for injured/non-injured victims, fire squares, oxygen bar, victim status strip, and 2-column metrics HUD).
+- **Controls:** play/pause (`Space`), single step (`N`), new seed / reset (`R`, or `Seed -/+` buttons), simulation speed 1–30 Hz (`Up/Down` or `-`/`+` buttons), and tab switching (`1`/`2`/`3` or mouse clicks).
+- **CLI compatibility:** `python -m src.viewer` opens the dashboard; `--agent random|greedy|qlearning|sarsa`, `--qtable <path>`, `--seed N`, and `--fps N` remain supported.
+- No external art assets required (figures are loaded from `results/figures/`).
 
 ---
 
@@ -323,7 +327,7 @@ rescue-rl/
 │   ├── evaluate.py        run N greedy episodes and return metrics
 │   ├── experiments.py     runs E1 to E4 over seeds, writes CSVs
 │   ├── plots.py           turns CSVs into figures
-│   └── viewer.py          pygame replay viewer
+│   └── viewer.py          pygame dashboard (live agent selector, replay, E1-E4 plots & stats)
 ├── tests/
 │   └── test_env.py        rule tests for env, state, geometry
 ├── results/               CSVs, figures, saved Q-tables
@@ -375,3 +379,4 @@ Tests are written stage by stage, not all up front. The rules most worth testing
 |---|---|---|
 | 2026-11-22 | v1.0 created | Initial design freeze |
 | 2026-11-22 | S moved to (6,9), A to (9,9); map redesigned and re-validated; D_MAX 13 to 15; rubble door pocket replaces the detour chokepoint | Requested: S and A away from rubble, walls and victims |
+| 2026-11-30 | v1.1 Bonus Stage: expanded section 11 into full interactive pygame dashboard (agent/model selector, E1-E4 plots tab, E1-E4 stats tab) | Added interactive demonstration and experiment analysis UI in `src/viewer.py` |
