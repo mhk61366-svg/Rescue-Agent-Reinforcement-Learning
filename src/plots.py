@@ -50,6 +50,15 @@ def _agg_mean_std(
     return grouped
 
 
+def _clipped_rate_yerr(means: list[float], stds: list[float]) -> np.ndarray:
+    """Clip symmetric +/- std error bars so percentage rates stay within [0, 100]."""
+    m = np.asarray(means, dtype=np.float64)
+    s = np.asarray(stds, dtype=np.float64)
+    lower = np.minimum(s, np.maximum(0.0, m))
+    upper = np.minimum(s, np.maximum(0.0, 100.0 - m))
+    return np.vstack([lower, upper])
+
+
 def _plot_grouped_bars(
     ax: plt.Axes,
     df: pd.DataFrame,
@@ -61,6 +70,7 @@ def _plot_grouped_bars(
     ylabel: str,
     title: str,
     scale: float = 1.0,
+    clip_rates: bool = False,
 ) -> None:
     """Draw grouped bars with +/- 1 std error bars across seeds."""
     x = np.arange(len(x_vals))
@@ -73,9 +83,10 @@ def _plot_grouped_bars(
             sub = stats[(stats[x_col] == xv) & (stats["agent"] == agent)]
             means.append(float(sub["mean"].iloc[0]) * scale if len(sub) else 0.0)
             stds.append(float(sub["std"].iloc[0]) * scale if len(sub) else 0.0)
+        yerr = _clipped_rate_yerr(means, stds) if clip_rates else stds
         offset = (idx - (len(agents) - 1) / 2.0) * width
         ax.bar(
-            x + offset, means, width, yerr=stds, capsize=3,
+            x + offset, means, width, yerr=yerr, capsize=3,
             label=AGENT_LABELS.get(agent, agent),
             color=AGENT_COLORS.get(agent), alpha=0.9,
         )
@@ -97,21 +108,23 @@ def plot_learning_curves(results_dir: Path, out_dir: Path) -> Path | None:
     df = pd.read_csv(csv_path)
     fig, axes = plt.subplots(1, 3, figsize=(15, 4.2))
     specs = [
-        ("eval_success_rate", "Eval Success Rate (%)", "Greedy Eval Success Rate", 100.0),
-        ("eval_mean_return", "Eval Mean Return", "Greedy Eval Return", 1.0),
-        ("train_fire_death_rate", "Train Fire-Death Rate (%)", "Training Fire-Death Rate (H1)", 100.0),
+        ("eval_success_rate", "Eval Success Rate (%)", "Greedy Eval Success Rate", 100.0, True),
+        ("eval_mean_return", "Eval Mean Return", "Greedy Eval Return", 1.0, False),
+        ("train_fire_death_rate", "Train Fire-Death Rate (%)", "Training Fire-Death Rate (H1)", 100.0, True),
     ]
 
-    for ax, (metric, ylabel, title, scale) in zip(axes, specs):
+    for ax, (metric, ylabel, title, scale, is_rate) in zip(axes, specs):
         stats = _agg_mean_std(df, ["agent", "episode"], metric)
         for agent in ("qlearning", "sarsa"):
             sub = stats[stats["agent"] == agent].sort_values("episode")
             ep = sub["episode"].to_numpy()
             mean = sub["mean"].to_numpy() * scale
             std = sub["std"].to_numpy() * scale
+            low = np.clip(mean - std, 0.0, 100.0) if is_rate else mean - std
+            high = np.clip(mean + std, 0.0, 100.0) if is_rate else mean + std
             color = AGENT_COLORS[agent]
             ax.plot(ep, mean, label=AGENT_LABELS[agent], color=color, linewidth=2)
-            ax.fill_between(ep, mean - std, mean + std, color=color, alpha=0.2)
+            ax.fill_between(ep, low, high, color=color, alpha=0.2)
         ax.set_xlabel("Training Episode")
         ax.set_ylabel(ylabel)
         ax.set_title(title)
@@ -142,13 +155,14 @@ def plot_e1_bars(results_dir: Path, out_dir: Path) -> Path | None:
     colors = [AGENT_COLORS[a] for a in order]
     x = np.arange(len(order))
 
-    for ax, metric, title, ylabel, scale in (
-        (axes[0], "success_rate", "E1: Success Rate", "Success Rate (%)", 100.0),
-        (axes[1], "mean_return", "E1: Mean Return", "Mean Return", 1.0),
+    for ax, metric, title, ylabel, scale, is_rate in (
+        (axes[0], "success_rate", "E1: Success Rate", "Success Rate (%)", 100.0, True),
+        (axes[1], "mean_return", "E1: Mean Return", "Mean Return", 1.0, False),
     ):
         means = [float(stats.loc[a, (metric, "mean")]) * scale for a in order]
         stds = [float(stats.loc[a, (metric, "std")]) * scale for a in order]
-        ax.bar(x, means, yerr=stds, capsize=4, color=colors, alpha=0.9)
+        yerr = _clipped_rate_yerr(means, stds) if is_rate else stds
+        ax.bar(x, means, yerr=yerr, capsize=4, color=colors, alpha=0.9)
         ax.set_xticks(x)
         ax.set_xticklabels(labels)
         ax.set_ylabel(ylabel)
@@ -160,8 +174,14 @@ def plot_e1_bars(results_dir: Path, out_dir: Path) -> Path | None:
     fire_s = [float(stats.loc[a, ("fire_death_rate", "std")]) * 100 for a in order]
     oxy_m = [float(stats.loc[a, ("oxygen_death_rate", "mean")]) * 100 for a in order]
     oxy_s = [float(stats.loc[a, ("oxygen_death_rate", "std")]) * 100 for a in order]
-    axes[2].bar(x - width / 2, fire_m, width, yerr=fire_s, capsize=3, label="Fire death", color="#d62728", alpha=0.85)
-    axes[2].bar(x + width / 2, oxy_m, width, yerr=oxy_s, capsize=3, label="Oxygen death", color="#9467bd", alpha=0.85)
+    axes[2].bar(
+        x - width / 2, fire_m, width, yerr=_clipped_rate_yerr(fire_m, fire_s),
+        capsize=3, label="Fire death", color="#d62728", alpha=0.85,
+    )
+    axes[2].bar(
+        x + width / 2, oxy_m, width, yerr=_clipped_rate_yerr(oxy_m, oxy_s),
+        capsize=3, label="Oxygen death", color="#9467bd", alpha=0.85,
+    )
     axes[2].set_xticks(x)
     axes[2].set_xticklabels(labels)
     axes[2].set_ylabel("Death Rate (%)")
@@ -177,7 +197,7 @@ def plot_e1_bars(results_dir: Path, out_dir: Path) -> Path | None:
 
 
 def plot_e2_bars(results_dir: Path, out_dir: Path) -> Path | None:
-    """Plot E2 hyperparameter sensitivity bar charts for alpha and epsilon decay."""
+    """Plot E2 Q-learning hyperparameter sensitivity bar charts for alpha and eps_decay."""
     csv_path = results_dir / "e2_summary.csv"
     if not csv_path.is_file():
         return None
@@ -187,18 +207,28 @@ def plot_e2_bars(results_dir: Path, out_dir: Path) -> Path | None:
 
     alpha_df = df[np.isclose(df["eps_decay"], config.EPS_DECAY)]
     alphas = sorted(alpha_df["alpha"].unique().tolist())
+    alpha_labels = [
+        f"{a:g}\n(default)" if np.isclose(a, config.ALPHA) else f"{a:g}"
+        for a in alphas
+    ]
     _plot_grouped_bars(
-        axes[0], alpha_df, "alpha", alphas, [str(a) for a in alphas],
-        ["qlearning", "sarsa"], "success_rate", "Success Rate (%)",
-        f"E2: Learning Rate alpha (decay={config.EPS_DECAY})", scale=100.0,
+        axes[0], alpha_df, "alpha", alphas, alpha_labels,
+        ["qlearning"], "success_rate", "Success Rate (%)",
+        f"E2: Q-learning Learning Rate (decay={config.EPS_DECAY})",
+        scale=100.0, clip_rates=True,
     )
 
     decay_df = df[np.isclose(df["alpha"], config.ALPHA)]
     decays = sorted(decay_df["eps_decay"].unique().tolist())
+    decay_labels = [
+        f"{d:g}\n(default)" if np.isclose(d, config.EPS_DECAY) else f"{d:g}"
+        for d in decays
+    ]
     _plot_grouped_bars(
-        axes[1], decay_df, "eps_decay", decays, [str(d) for d in decays],
-        ["qlearning", "sarsa"], "success_rate", "Success Rate (%)",
-        f"E2: Epsilon Decay (alpha={config.ALPHA})", scale=100.0,
+        axes[1], decay_df, "eps_decay", decays, decay_labels,
+        ["qlearning"], "success_rate", "Success Rate (%)",
+        f"E2: Q-learning Epsilon Decay (alpha={config.ALPHA})",
+        scale=100.0, clip_rates=True,
     )
 
     fig.tight_layout()
@@ -209,7 +239,7 @@ def plot_e2_bars(results_dir: Path, out_dir: Path) -> Path | None:
 
 
 def plot_e3_bars(results_dir: Path, out_dir: Path) -> Path | None:
-    """Plot E3 reward shaping off vs on bar charts."""
+    """Plot E3 Q-learning reward shaping off vs on bar charts."""
     csv_path = results_dir / "e3_summary.csv"
     if not csv_path.is_file():
         return None
@@ -217,14 +247,14 @@ def plot_e3_bars(results_dir: Path, out_dir: Path) -> Path | None:
     df = pd.read_csv(csv_path)
     fig, axes = plt.subplots(1, 2, figsize=(10.5, 4.2))
     _plot_grouped_bars(
-        axes[0], df, "shaping", [False, True], ["Shaping Off", "Shaping On"],
-        ["qlearning", "sarsa"], "success_rate", "Success Rate (%)",
-        "E3: Reward Shaping — Success Rate", scale=100.0,
+        axes[0], df, "shaping", [False, True], ["Shaping Off (E1)", "Shaping On"],
+        ["qlearning"], "success_rate", "Success Rate (%)",
+        "E3: Q-learning Shaping — Success Rate", scale=100.0, clip_rates=True,
     )
     _plot_grouped_bars(
-        axes[1], df, "shaping", [False, True], ["Shaping Off", "Shaping On"],
-        ["qlearning", "sarsa"], "mean_return", "Mean Unshaped Return",
-        "E3: Reward Shaping — Mean Return", scale=1.0,
+        axes[1], df, "shaping", [False, True], ["Shaping Off (E1)", "Shaping On"],
+        ["qlearning"], "mean_return", "Mean Unshaped Return",
+        "E3: Q-learning Shaping — Mean Return", scale=1.0, clip_rates=False,
     )
 
     fig.tight_layout()
@@ -235,24 +265,26 @@ def plot_e3_bars(results_dir: Path, out_dir: Path) -> Path | None:
 
 
 def plot_e4_bars(results_dir: Path, out_dir: Path) -> Path | None:
-    """Plot E4 fire-scale degradation bar charts across FIRE_SCALE values."""
+    """Plot E4 fire-scale degradation bar charts across E4_FIRE_SCALES."""
     csv_path = results_dir / "e4_summary.csv"
     if not csv_path.is_file():
         return None
 
     df = pd.read_csv(csv_path)
     scales = sorted(df["fire_scale"].unique().tolist())
-    scale_labels = [f"{s:g}x" for s in scales]
-    agents = [a for a in ("greedy", "qlearning", "sarsa") if a in set(df["agent"])]
+    scale_labels = [f"{s:g}" for s in scales]
+    agents = [a for a in ("random", "greedy", "qlearning", "sarsa") if a in set(df["agent"])]
 
-    fig, axes = plt.subplots(1, 2, figsize=(12, 4.2))
+    fig, axes = plt.subplots(1, 2, figsize=(12.5, 4.2))
     _plot_grouped_bars(
         axes[0], df, "fire_scale", scales, scale_labels, agents,
-        "success_rate", "Success Rate (%)", "E4: Success Rate vs Fire Scale", scale=100.0,
+        "success_rate", "Success Rate (%)", "E4: Success Rate vs FIRE_SCALE",
+        scale=100.0, clip_rates=True,
     )
     _plot_grouped_bars(
         axes[1], df, "fire_scale", scales, scale_labels, agents,
-        "fire_death_rate", "Eval Fire-Death Rate (%)", "E4: Fire Deaths vs Fire Scale", scale=100.0,
+        "fire_death_rate", "Eval Fire-Death Rate (%)", "E4: Fire Deaths vs FIRE_SCALE",
+        scale=100.0, clip_rates=True,
     )
 
     fig.tight_layout()

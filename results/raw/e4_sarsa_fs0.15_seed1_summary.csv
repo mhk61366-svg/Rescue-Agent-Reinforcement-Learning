@@ -1,0 +1,2 @@
+exp,agent,seed,alpha,eps_decay,shaping,fire_scale,episodes,eval_episodes,success_rate,mean_return,mean_delivered,fire_death_rate,oxygen_death_rate,stuck_rate,mean_steps,train_fire_death_rate,train_stuck_rate,train_mean_return
+E4,sarsa,1,0.1,0.9995,False,0.15,,300,0.21333333333333335,84.12666666666667,2.1566666666666667,0.06666666666666667,0.21333333333333335,0.4866666666666667,111.77666666666667,,,

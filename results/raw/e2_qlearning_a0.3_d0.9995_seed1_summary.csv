@@ -1,0 +1,2 @@
+exp,agent,seed,alpha,eps_decay,shaping,fire_scale,episodes,eval_episodes,success_rate,mean_return,mean_delivered,fire_death_rate,oxygen_death_rate,stuck_rate,mean_steps,train_fire_death_rate,train_stuck_rate,train_mean_return
+E2,qlearning,1,0.3,0.9995,False,0.15,20000,100,0.56,253.18,3.19,0.02,0.15,0.24,94.83,0.1641,0.2035,96.97805

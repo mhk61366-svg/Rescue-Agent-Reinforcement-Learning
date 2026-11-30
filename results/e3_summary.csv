@@ -1,0 +1,7 @@
+exp,agent,seed,alpha,eps_decay,shaping,fire_scale,episodes,eval_episodes,success_rate,mean_return,mean_delivered,fire_death_rate,oxygen_death_rate,stuck_rate,mean_steps,train_fire_death_rate,train_stuck_rate,train_mean_return
+E3,qlearning,0,0.1,0.9995,False,0.15,20000,100,0.48,219.22,2.98,0.1,0.12,0.26,93.23,0.1905,0.16235,90.9022
+E3,qlearning,1,0.1,0.9995,False,0.15,20000,100,0.4,180.86,2.66,0.02,0.23,0.3,98.42,0.16895,0.19325,97.0844
+E3,qlearning,2,0.1,0.9995,False,0.15,20000,100,0.61,266.42,3.29,0.02,0.05,0.28,100.36,0.1841,0.1767,95.2177
+E3,qlearning,0,0.1,0.9995,True,0.15,20000,100,0.66,300.78,3.43,0.04,0.05,0.21,87.32,0.17865,0.1683,181.26391800000007
+E3,qlearning,1,0.1,0.9995,True,0.15,20000,100,0.31,192.9,2.92,0.02,0.06,0.56,117.36,0.17785,0.2064,141.80162699999946
+E3,qlearning,2,0.1,0.9995,True,0.15,20000,100,0.63,287.77,3.36,0.05,0.04,0.24,89.12,0.17105,0.19255,168.70060149999912
