@@ -24,12 +24,14 @@ CSV_FIELDS: tuple[str, ...] = (
     "steps",
     "delivered",
     "death_cause",
+    "truncated",
     "epsilon",
     "eval_success_rate",
     "eval_mean_return",
     "eval_mean_delivered",
     "eval_fire_death_rate",
     "eval_oxygen_death_rate",
+    "eval_stuck_rate",
     "eval_mean_steps",
 )
 
@@ -68,6 +70,7 @@ def run_episode(
         state = next_state
         action = next_action
 
+    info["truncated"] = truncated
     agent.end_episode()
     return ep_return, info
 
@@ -86,12 +89,14 @@ def _make_log_row(
         "steps": int(info["step"]),
         "delivered": int(info["delivered"]),
         "death_cause": info["death_cause"] or "none",
+        "truncated": int(bool(info.get("truncated", False))),
         "epsilon": round(epsilon, 6),
         "eval_success_rate": "",
         "eval_mean_return": "",
         "eval_mean_delivered": "",
         "eval_fire_death_rate": "",
         "eval_oxygen_death_rate": "",
+        "eval_stuck_rate": "",
         "eval_mean_steps": "",
     }
     if eval_metrics is not None:
@@ -100,6 +105,7 @@ def _make_log_row(
         row["eval_mean_delivered"] = round(eval_metrics["mean_delivered"], 4)
         row["eval_fire_death_rate"] = round(eval_metrics["fire_death_rate"], 4)
         row["eval_oxygen_death_rate"] = round(eval_metrics["oxygen_death_rate"], 4)
+        row["eval_stuck_rate"] = round(eval_metrics["stuck_rate"], 4)
         row["eval_mean_steps"] = round(eval_metrics["mean_steps"], 4)
     return row
 

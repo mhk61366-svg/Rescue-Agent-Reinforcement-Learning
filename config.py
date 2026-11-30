@@ -18,7 +18,7 @@ STEP_CAP = 150           # DESIGN 2: maximum steps before episode truncation
 FIRE_CAP = 18            # DESIGN 2: maximum simultaneous burning cells
 P_BASE = 0.02            # DESIGN 3.4: base ignition probability per burning neighbor
 P_SLOPE = 0.08           # DESIGN 3.4: distance-scaled slope for ignition probability
-FIRE_SCALE = 1.0         # DESIGN 3.4: global multiplier on fire spread rate
+FIRE_SCALE = 0.15        # DESIGN 3.4: global multiplier on fire spread rate
 N_VICTIMS = 4            # DESIGN 2: total number of victims on map
 N_INJURED = 2            # DESIGN 2: number of injured victims per episode
 
@@ -46,14 +46,30 @@ GREEDY_SAFETY_MARGIN = 2  # Return to S when empty-handed and slack <= margin
 
 # DESIGN 8 & 9.5: Learning hyperparameters and evaluation protocol
 ALPHA = 0.1              # Learning rate
+ALPHA_MIN = 0.02         # Minimum learning rate floor
+ALPHA_DECAY = 0.9998     # Multiplicative alpha decay per episode
 GAMMA = 0.99             # Discount factor
 EPS_START = 1.0          # Initial exploration rate
 EPS_END = 0.05           # Minimum exploration rate floor
 EPS_DECAY = 0.9995       # Multiplicative epsilon decay per episode
-N_EPISODES = 30000       # Default training episode count
-EVAL_EVERY = 500         # Evaluation frequency in episodes
+N_EPISODES = 20000       # Default training episode count
+EVAL_EVERY = 1000         # Evaluation frequency in episodes
 EVAL_EPISODES = 100      # Greedy evaluation episode count
 N_SEEDS = 5              # Number of independent training seeds
+
+# DESIGN 10: Experiment settings
+E1_SEEDS = 5
+E2_SEEDS = 2
+E3_SEEDS = 3
+E2_ALPHAS = (0.05, 0.3)
+E2_EPS_DECAYS = (0.999, 0.9999)
+E4_FIRE_SCALES = (0.075, 0.15, 0.3, 0.6)
+E4_EVAL_EPISODES = 300
+
+# Smoke-run overrides
+SMOKE_EPISODES = 500
+SMOKE_SEEDS = 1
+SMOKE_EVAL_EPISODES = 20
 
 # Map layout file
 MAP_PATH = "map.txt"

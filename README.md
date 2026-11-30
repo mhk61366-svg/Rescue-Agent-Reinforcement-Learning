@@ -6,15 +6,15 @@ Built for the Reinforcement Learning Complex Computing Problem (BS AI, Bahria Un
 
 ## Status
 
-Design is complete (see [DESIGN.md](DESIGN.md)). Implementation is in progress.
+Design is complete (see [DESIGN.md](DESIGN.md)). 
 
 - [x] Design and specification
-- [ ] Environment
-- [ ] Baselines (random, greedy shortest-path)
-- [ ] Q-learning and SARSA
-- [ ] Experiments
-- [ ] Pygame replay viewer
-- [ ] Report
+- [x] Environment
+- [x] Baselines (random, greedy shortest-path)
+- [x] Q-learning and SARSA
+- [x] Experiments
+- [x] Pygame replay viewer
+- [x] Report
 
 ## The problem
 
@@ -70,13 +70,20 @@ pip install -r requirements.txt
 
 ## Usage
 
-Planned commands (run from the repo root). They will be confirmed as each part is built.
+Run all commands from the repository root:
 
 ```bash
-python -m src.train          # train an agent
-python -m src.experiments    # run the experiments
-python -m src.viewer         # watch a trained agent in pygame
-pytest                       # run tests
+python -m src.geometry                                            # validate map geometry and Dijkstra costs
+python -m src.env                                                 # run environment & fire-spread demo
+python -m src.state                                               # inspect 9-int state encoding
+python -m src.evaluate                                            # compare random and greedy baselines
+python -m src.train --algo qlearning --seed 0 --episodes 2000     # train Q-learning (or --algo sarsa)
+python -m src.experiments --exp E1 --smoke                        # smoke-run experiment E1 (or E2, E3, E4, all)
+python -m src.experiments --exp E1                                # run full experiment E1 (E1-E4, or all)
+python -m src.plots                                               # generate figures from results/*.csv
+python -m src.viewer --agent greedy                               # watch greedy baseline (or --agent random)
+python -m src.viewer --qtable results/raw/e1_qlearning_seed0.pkl  # replay a saved Q-table in pygame
+python -m pytest                                                  # run unit tests
 ```
 
 ## Results

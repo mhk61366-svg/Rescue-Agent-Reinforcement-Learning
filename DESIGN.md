@@ -115,7 +115,7 @@ Each step, after the agent acts, fire spreads. All cells update simultaneously f
 - **Eligible cells:** non-burning free cells (cells with an uncollected victim included) outside the fire-proof zone.
 - **Ignition probability per burning 4-neighbor:** `p = P_BASE + P_SLOPE * (d / D_MAX)`, where `d` is the Manhattan distance from the cell to S and `D_MAX = 15` (the largest Manhattan distance from S on this map).
 - With `k` burning neighbors, the cell ignites with probability `1 - (1 - p)^k`.
-- Defaults: `P_BASE = 0.02`, `P_SLOPE = 0.08`, so `p` ranges from 0.02 next to S to 0.10 at the far corner. A global `FIRE_SCALE` multiplier (default 1.0) scales `p` for the fire-rate experiment.
+- Defaults: `P_BASE = 0.02`, `P_SLOPE = 0.08`, so `p` ranges from 0.02 next to S to 0.10 at the far corner. A global `FIRE_SCALE` multiplier (0.15) scales `p` for the fire-rate experiment.
 - **Cap:** at most 18 cells burning at once. If more cells would ignite in one step than the cap allows, a random subset is kept.
 
 ---
@@ -232,9 +232,9 @@ Reward values are totals for the action, not additive with a separate step cost.
 
 ## 8. Episodes and evaluation protocol
 
-- **Training episodes:** 30,000 by default (configurable).
+- **Training episodes:** 20,000 by default (configurable).
 - **Terminated vs truncated:** on termination the Q-update target is the reward alone. On truncation (step cap) the update still bootstraps from the next state, because the cap is a time limit and not a real end of the task.
-- **Greedy evaluation:** every 500 training episodes, run 100 episodes with epsilon = 0 on separate evaluation seeds. Log these curves.
+- **Greedy evaluation:** every 1000 training episodes, run 100 episodes with epsilon = 0 on separate evaluation seeds. Log these curves.
 - **Seeds:** 5 training seeds per configuration (3 if time is short). Report mean and standard deviation across seeds.
 - **Metrics:** success rate (all 4 delivered alive), mean return, mean victims delivered, deaths by cause (fire vs oxygen), mean steps per episode, and training-time fire-death rate.
 
@@ -270,7 +270,7 @@ Starting values, all to be tuned in experiments:
 | alpha (learning rate) | 0.1 |
 | gamma | 0.99 |
 | epsilon start / floor | 1.0 / 0.05 |
-| epsilon decay | multiplicative per episode, 0.9995 |
+| epsilon decay | multiplicative per episode, 0.9998 |
 | Q-table initial value | 0.0 |
 
 **Hypothesis H1 (to be tested, not assumed):** fire plays the role of the cliff in the classic cliff-walking problem. SARSA, which accounts for its own exploratory mistakes, should die to fire less often during training and keep more distance from fire, while Q-learning may learn riskier, shorter routes. The results may disagree. Report whichever way they come out.
@@ -281,10 +281,10 @@ Starting values, all to be tuned in experiments:
 
 | ID | Question | What varies |
 |---|---|---|
-| E1 | Do learners beat the baselines? Q-learning vs SARSA | Agent type (random, greedy, Q-learning, SARSA) |
-| E2 | How sensitive is learning to hyperparameters? | alpha in {0.05, 0.1, 0.3}; epsilon decay in {0.999, 0.9995, 0.9999} |
-| E3 | Does reward shaping help? | Shaping off vs on |
-| E4 | How does performance degrade as fire gets worse? | `FIRE_SCALE` in {0.5, 1, 2, 3} |
+| E1 | Do the learners approach the baselines? Q-leardifning vs SARSA | Agent type (random, greedy, Q-learning, SARSA), 5 seeds |
+| E2 | How sensitive is Q-learning to hyperparameters? | Initial alpha in {0.05, 0.1, 0.3} and epsilon decay in {0.999, 0.9995, 0.9999}, one at a time with the other at its default, 2 seeds |
+| E3 | Does reward shaping help Q-learning? | Shaping off vs on, 3 seeds |
+| E4 | How do the E1 policies cope with worse fire? | `FIRE_SCALE` in {0.075, 0.15, 0.3, 0.6}, evaluation only on the trained E1 policies, no retraining |
 
 Each experiment produces a CSV in `results/` and a figure from `plots.py`. Also produce a visit-count heatmap near fire cells for Q-learning vs SARSA to support or refute H1.
 

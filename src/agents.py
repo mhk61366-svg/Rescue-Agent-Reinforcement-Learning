@@ -224,9 +224,11 @@ class _TabularTDLearner:
         return int(self.rng.choice(best_actions))
 
     def end_episode(self) -> None:
-        """Apply multiplicative per-episode epsilon decay down to eps_end."""
+        """Apply multiplicative per-episode epsilon and alpha decay down to their floors."""
         # DESIGN 9.5: epsilon decays multiplicatively each episode with floor EPS_END
         self.epsilon = max(self.eps_end, self.epsilon * self.eps_decay)
+        # Alpha decays multiplicatively each episode with floor ALPHA_MIN
+        self.alpha = max(config.ALPHA_MIN, self.alpha * config.ALPHA_DECAY)
 
     def save(self, path: str | Path) -> None:
         """Save sparse Q-table and epsilon state to a pickle file."""

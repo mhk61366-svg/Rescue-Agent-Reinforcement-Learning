@@ -6,10 +6,11 @@ playback controls. Replays any agent through `act(state, env=env, explore=False)
 
 from __future__ import annotations
 import argparse
+from pathlib import Path
 from typing import Any
 import pygame
 import config
-from src.agents import GreedyAgent, RandomAgent
+from src.agents import GreedyAgent, QLearningAgent, RandomAgent
 from src.env import ACTION_NAMES, RescueEnv
 
 Color = tuple[int, int, int]
@@ -49,12 +50,21 @@ FAIL_COLOR: Color = (239, 83, 80)
 WARN_COLOR: Color = (255, 202, 40)
 
 
-def build_agent(agent_name: str, seed: int) -> Any:
-    """Instantiate a baseline agent by CLI name."""
+def build_agent(
+    agent_name: str, seed: int, qtable: Path | None = None
+) -> tuple[Any, str]:
+    """Instantiate a baseline agent or load a saved Q-table policy."""
+    if qtable is not None:
+        if not qtable.is_file():
+            raise FileNotFoundError(f"Q-table file not found: {qtable}")
+        # DESIGN 11: replay saved Q-table greedily through the unified act interface
+        agent = QLearningAgent(seed=seed)
+        agent.load(qtable)
+        return agent, qtable.stem
     if agent_name == "random":
-        return RandomAgent(seed=seed)
+        return RandomAgent(seed=seed), "random"
     if agent_name == "greedy":
-        return GreedyAgent()
+        return GreedyAgent(), "greedy"
     raise ValueError(f"Unsupported agent type: {agent_name}")
 
 
@@ -65,7 +75,13 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         "--agent",
         choices=("random", "greedy"),
         default="greedy",
-        help="Baseline agent to replay (default: greedy).",
+        help="Baseline agent to replay when --qtable is not set (default: greedy).",
+    )
+    parser.add_argument(
+        "--qtable",
+        type=Path,
+        default=None,
+        help="Path to a saved Q-table (.pkl) to replay greedily.",
     )
     parser.add_argument(
         "--seed",
@@ -372,8 +388,8 @@ class RescueViewer:
 def main(argv: list[str] | None = None) -> None:
     """Entry point for CLI execution of the Rescue-RL viewer."""
     args = parse_args(argv)
-    agent = build_agent(args.agent, seed=args.seed)
-    viewer = RescueViewer(agent=agent, agent_label=args.agent, seed=args.seed, step_fps=args.fps)
+    agent, agent_label = build_agent(args.agent, seed=args.seed, qtable=args.qtable)
+    viewer = RescueViewer(agent=agent, agent_label=agent_label, seed=args.seed, step_fps=args.fps)
     viewer.run()
 
 

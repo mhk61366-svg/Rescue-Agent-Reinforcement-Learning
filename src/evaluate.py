@@ -28,6 +28,7 @@ def evaluate(
     total_delivered = 0
     fire_deaths = 0
     oxygen_deaths = 0
+    stuck_episodes = 0
     total_steps = 0
 
     for ep in range(n_episodes):
@@ -49,6 +50,8 @@ def evaluate(
             fire_deaths += 1
         elif info["death_cause"] == "oxygen":
             oxygen_deaths += 1
+        if truncated:
+            stuck_episodes += 1
 
         total_return += ep_return
         total_delivered += int(info["delivered"])
@@ -60,6 +63,7 @@ def evaluate(
         "mean_delivered": total_delivered / n_episodes,
         "fire_death_rate": fire_deaths / n_episodes,
         "oxygen_death_rate": oxygen_deaths / n_episodes,
+        "stuck_rate": stuck_episodes / n_episodes,
         "mean_steps": total_steps / n_episodes,
     }
 
@@ -69,7 +73,7 @@ def _print_comparison_table(results: dict[str, dict[str, float]], n_episodes: in
     print(f"=== Baseline Evaluation ({n_episodes} episodes each) ===")
     header = (
         f"{'Agent':<10} | {'Success':>8} | {'Mean Ret':>9} | "
-        f"{'Delivered':>9} | {'Fire Death':>10} | {'O2 Death':>8} | {'Steps':>7}"
+        f"{'Delivered':>9} | {'Fire Death':>10} | {'O2 Death':>8} | {'Stuck':>7} | {'Steps':>7}"
     )
     print(header)
     print("-" * len(header))
@@ -77,7 +81,7 @@ def _print_comparison_table(results: dict[str, dict[str, float]], n_episodes: in
         print(
             f"{name:<10} | {m['success_rate']*100:>7.1f}% | {m['mean_return']:>9.2f} | "
             f"{m['mean_delivered']:>9.2f} | {m['fire_death_rate']*100:>9.1f}% | "
-            f"{m['oxygen_death_rate']*100:>7.1f}% | {m['mean_steps']:>7.1f}"
+            f"{m['oxygen_death_rate']*100:>7.1f}% | {m['stuck_rate']*100:>6.1f}% | {m['mean_steps']:>7.1f}"
         )
 
 
